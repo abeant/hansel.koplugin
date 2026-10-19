@@ -37,13 +37,25 @@ local function xpointer_only(value)
     return value
 end
 
+-- KOReader's own push is a 0-1 fraction. Mac's decoder also accepts a 0-100
+-- percent (value > 1) and then clamps. Do that once, here, so a server percent
+-- cannot be applied as a fraction past the end of the book.
+local function fraction(value)
+    local n = tonumber(value)
+    if not n then return nil end
+    if n > 1 then n = n / 100 end
+    if n < 0 then n = 0 end
+    if n > 1 then n = 1 end
+    return n
+end
+
 local function v1_body(raw)
     local body = decode(raw)
     if type(body) ~= "table" then return body end
     return {
         timestamp = body.timestamp,
         document = body.document,
-        percentage = tonumber(body.percentage),
+        percentage = fraction(body.percentage),
         progress = xpointer_only(body.progress or body.xpointer),
         device = body.device,
         device_id = body.device_id,

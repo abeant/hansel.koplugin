@@ -347,6 +347,37 @@ env.NetworkMgr.online = false
 env.NetworkMgr.wifi_on = false
 Queue.clear(Settings.account_key())
 
+-- Two files of one Grimmory book do not share a position. Accepting the
+-- blocked edition must not move the other edition that is open now.
+env.UIManager.queue = {}
+env.UIManager.stack = {}
+local edition_a_state = { percent = 0.2, xpointer = "/body/edition-a", page = 1 }
+local edition_a = rolling_ui("/books/edition-a.epub", edition_a_state)
+mapping[edition_a.document.file] = "42"
+ProgressSync.on_reader_ready(edition_a)
+ProgressSync.on_close_document()
+local stored_a = Queue.get("42", Settings.account_key())
+ok(stored_a and stored_a.digest and stored_a.digest ~= "",
+    "edition A snapshot keeps its partial digest")
+Queue.mark_blocked("42", {
+    percentage = 0.8,
+    progress = "/body/edition-a-remote",
+    document = stored_a.digest,
+}, Settings.account_key())
+local edition_b = rolling_ui("/books/edition-b.epub",
+    { percent = 0.1, xpointer = "/body/edition-b", page = 1 })
+mapping[edition_b.document.file] = "42"
+ProgressSync.on_reader_ready(edition_b)
+ok(not ProgressSync.resolve_conflict("42", "grimmory"),
+    "Grimmory choice does not apply a different edition")
+eq(#edition_b.events, 0, "other edition receives no jump")
+local still_blocked = Queue.get("42", Settings.account_key())
+ok(still_blocked and still_blocked.blocked,
+    "mismatched edition leaves the conflict blocked")
+eq(still_blocked.digest, stored_a.digest, "mismatched edition keeps edition A's digest")
+ProgressSync.on_close_document()
+Queue.clear(Settings.account_key())
+
 -- Both competing sync implementations make Hansel stand down without changing preference.
 local PluginLoader = require("pluginloader")
 PluginLoader.isPluginLoaded = function(_, name) return name == "grimmory" end

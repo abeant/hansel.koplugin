@@ -56,6 +56,19 @@ eq(stripped.body.percentage, 0.55, "CFI reply still yields percent")
 eq(stripped.body.progress, nil, "CFI progress is dropped")
 eq(stripped.body.cfi, nil, "CFI field is dropped")
 
+-- Mac's kosync decoder treats a value above 1 as a 0-100 percent. The same
+-- body must not reach KOReader as a fraction past the end of the book.
+get_body = { percentage = 40, progress = "/body/section[4]" }
+local scaled = Client.get(credentials, "percent-scale")
+eq(scaled.body.percentage, 0.4, "40 on the wire is 40 percent")
+eq(scaled.body.progress, "/body/section[4]", "percent-scale reply keeps XPointer")
+get_body = { percentage = 0.4, progress = "/body/section[4]" }
+local fractional = Client.get(credentials, "fraction")
+eq(fractional.body.percentage, 0.4, "fractional percent is not divided again")
+get_body = { percentage = 250, progress = "/body/section[9]" }
+local clamped = Client.get(credentials, "over-scale")
+eq(clamped.body.percentage, 1, "percent above 100 clamps to the end")
+
 Client.put(credentials, {
     digest = "partial-md5", percentage = 0.42,
     xpointer = "/body/section[4]", captured_at = 123,

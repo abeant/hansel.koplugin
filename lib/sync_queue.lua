@@ -49,6 +49,9 @@ function Queue.put(book_id, snapshot, account_key)
     if previous and previous.blocked and not copy.keep_device then
         copy.blocked = true
         copy.remote = previous.remote
+        -- The preserved remote was fetched for the previous file, not whatever
+        -- digest this newer snapshot happens to carry.
+        copy.conflict_digest = previous.conflict_digest or previous.digest
     else
         copy.blocked = false
     end
@@ -85,6 +88,7 @@ function Queue.mark_blocked(book_id, remote, account_key)
     if not item then return false end
     item.blocked = true
     item.remote = remote
+    item.conflict_digest = item.digest
     item.keep_device = nil
     flush()
     return true
@@ -95,6 +99,7 @@ function Queue.unblock(book_id, account_key)
     if not item then return false end
     item.blocked = false
     item.remote = nil
+    item.conflict_digest = nil
     flush()
     return true
 end

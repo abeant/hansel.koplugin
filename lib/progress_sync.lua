@@ -334,6 +334,25 @@ local function remote_ahead(remote, local_item)
         and tonumber(remote.percentage) > (tonumber(local_item.percentage) or 0) + CONFLICT_DELTA
 end
 
+local function open_digest()
+    local item = current_snapshot()
+    return item and item.digest
+end
+
+-- The queue is one slot per Grimmory book, but the wire document is the
+-- file's partial MD5. A conflict fetched for one edition must not move
+-- another edition that happens to be open.
+local function remote_matches_open(remote, expected_digest)
+    local digest = open_digest()
+    if not digest then return false end
+    if expected_digest and digest ~= expected_digest then return false end
+    if type(remote) == "table" and type(remote.document) == "string"
+            and remote.document ~= "" and remote.document ~= digest then
+        return false
+    end
+    return true
+end
+
 local function apply_remote(remote)
     if not current or not remote then return end
     current.suppress_next = true
@@ -589,6 +608,9 @@ function ProgressSync.resolve_conflict(book_id, choice)
     if not item or not item.blocked then return false end
     if choice == "grimmory" then
         if current and current.book_id == book_id then
+            if not remote_matches_open(item.remote, item.conflict_digest or item.digest) then
+                return false
+            end
             apply_remote(item.remote)
         else
             Queue.remove(book_id, nil, account_key())
