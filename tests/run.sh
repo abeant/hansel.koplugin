@@ -34,6 +34,7 @@ printf 'Preservation scratch: %s\n' "$SCRATCH"
 "$LUA" tests/test_paging.lua
 "$LUA" tests/test_nav.lua
 "$LUA" tests/test_manifest.lua
+"$LUA" tests/test_home_sync.lua
 "$LUA" tests/test_kosync_client.lua
 "$LUA" tests/test_progress_sync.lua
 "$LUA" tests/test_background.lua

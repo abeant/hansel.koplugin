@@ -530,6 +530,11 @@ function Home:_sync_grimmory()
             logger.info("[hansel] Grimmory sync",
                 result and result.source or "none",
                 result and result.total or 0)
+            -- Fill the local catalog with every server book, so pages past the
+            -- first (which page over the catalog) show the whole library.
+            if result and result.source == "network" then
+                pcall(function() require("lib.manifest").ensure() end)
+            end
             UIManager:nextTick(function()
                 pcall(function() require("lib.catalog").flush() end)
                 UIManager:nextTick(function()
